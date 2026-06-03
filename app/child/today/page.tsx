@@ -27,6 +27,7 @@ export default function TodayPage() {
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
   const [isPaid, setIsPaid] = useState(false);
+  const [quote, setQuote] = useState<{ q: string; a: string } | null>(null);
 
   const fetchData = useCallback(async (selectedDate: string) => {
     setLoading(true);
@@ -103,6 +104,13 @@ export default function TodayPage() {
     setSavedMsg('');
   }, [date, fetchData]);
 
+  useEffect(() => {
+    fetch('/api/quote')
+      .then((r) => r.json())
+      .then((data) => { if (!data.error) setQuote(data); })
+      .catch(() => {});
+  }, []);
+
   function toggleCheck(id: string) {
     setStates((prev) => ({ ...prev, [id]: { ...prev[id], checked: !prev[id].checked } }));
   }
@@ -149,6 +157,14 @@ export default function TodayPage() {
   return (
     <div className="px-4 py-5">
       <h1 className="mb-4 text-lg font-bold">今日のお手伝い</h1>
+
+      {/* 今日の一言 */}
+      {quote && (
+        <div className="mb-4 rounded-xl border border-border bg-card px-4 py-3">
+          <p className="text-sm leading-relaxed text-foreground">"{quote.q}"</p>
+          <p className="mt-1 text-right text-xs text-muted-foreground">— {quote.a}</p>
+        </div>
+      )}
 
       {/* 日付ピッカー + 前日・翌日ボタン */}
       <div className="mb-5 flex items-center gap-2">
