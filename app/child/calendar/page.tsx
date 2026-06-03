@@ -52,7 +52,9 @@ export default function CalendarPage() {
 
     const ym = formatInTimeZone(month, TZ, 'yyyy-MM');
     const from = `${ym}-01`;
-    const to = formatInTimeZone(endOfMonth(month), TZ, 'yyyy-MM-dd');
+    const [ymYear, ymMonth] = ym.split('-').map(Number);
+    const lastDay = new Date(ymYear, ymMonth, 0).getDate();
+    const to = `${ym}-${String(lastDay).padStart(2, '0')}`;
 
     const [{ data: records }, { data: profile }, { data: monthlySummary }] = await Promise.all([
       supabase

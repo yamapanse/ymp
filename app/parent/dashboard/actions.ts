@@ -1,10 +1,6 @@
 'use server';
 
-import { endOfMonth, parseISO } from 'date-fns';
-import { formatInTimeZone } from 'date-fns-tz';
 import { createClient } from '@/lib/supabase/server';
-
-const TZ = 'Asia/Tokyo';
 
 export async function markAsPaid(childId: string, yearMonth: string) {
   const supabase = createClient();
@@ -24,11 +20,10 @@ export async function markAsPaid(childId: string, yearMonth: string) {
   if (me?.role !== 'parent') return { error: 'Forbidden' };
 
   // 当月のchore_records合計を計算
-  const monthEnd = formatInTimeZone(
-    endOfMonth(parseISO(`${yearMonth}-01`)),
-    TZ,
-    'yyyy-MM-dd'
-  );
+  // UTC/JST変換を避けるため年月の整数演算で末日を求める
+  const [year, month] = yearMonth.split('-').map(Number);
+  const lastDay = new Date(year, month, 0).getDate();
+  const monthEnd = `${yearMonth}-${String(lastDay).padStart(2, '0')}`;
   const { data: records, error: recordsError } = await supabase
     .from('chore_records')
     .select('count, unit_price_snapshot')
