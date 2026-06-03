@@ -26,6 +26,7 @@ export default function DashboardPage() {
   const [children, setChildren] = useState<ChildData[]>([]);
   const [loading, setLoading] = useState(true);
   const [paying, setPayingId] = useState<string | null>(null);
+  const [quote, setQuote] = useState<{ q: string; a: string } | null>(null);
 
   async function fetchData(ym: string) {
     setLoading(true);
@@ -80,6 +81,15 @@ export default function DashboardPage() {
     fetchData(yearMonth);
   }, [yearMonth]);
 
+  useEffect(() => {
+    fetch('/api/quote')
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data.error) setQuote(data);
+      })
+      .catch(() => {});
+  }, []);
+
   async function handleMarkPaid(childId: string) {
     setPayingId(childId);
     await markAsPaid(childId, yearMonth);
@@ -106,6 +116,13 @@ export default function DashboardPage() {
       <p className="mb-4 text-sm text-muted-foreground">
         {y}年{m}月
       </p>
+
+      {quote && (
+        <div className="mb-4 rounded-xl border border-border bg-card px-4 py-3">
+          <p className="text-sm leading-relaxed text-foreground">"{quote.q}"</p>
+          <p className="mt-1 text-right text-xs text-muted-foreground">— {quote.a}</p>
+        </div>
+      )}
 
       {loading ? (
         <p className="py-10 text-center text-muted-foreground">読み込み中…</p>
