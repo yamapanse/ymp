@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { formatInTimeZone } from 'date-fns-tz';
-import { addDays, subDays, parseISO } from 'date-fns';
+import { addDays, subDays, parseISO, format } from 'date-fns';
+import { ja } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createClient } from '@/lib/supabase/client';
@@ -174,13 +175,18 @@ export default function TodayPage() {
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <input
-          type="date"
-          value={date}
-          max={todayJST()}
-          onChange={(e) => setDate(e.target.value)}
-          className="flex-1 rounded-xl border border-input bg-background px-3 py-3 text-base focus:outline-none focus:ring-2 focus:ring-ring"
-        />
+        <div className="flex flex-1 items-center gap-2 rounded-xl border border-input bg-background px-3 py-3 focus-within:ring-2 focus-within:ring-ring">
+          <input
+            type="date"
+            value={date}
+            max={todayJST()}
+            onChange={(e) => setDate(e.target.value)}
+            className="flex-1 bg-transparent text-base focus:outline-none"
+          />
+          <span className="flex-shrink-0 text-sm font-medium text-muted-foreground">
+            {format(parseISO(date), '（EEEEE）', { locale: ja })}
+          </span>
+        </div>
         <button
           onClick={() => setDate(formatInTimeZone(addDays(parseISO(date), 1), TZ, 'yyyy-MM-dd'))}
           disabled={date >= todayJST()}
