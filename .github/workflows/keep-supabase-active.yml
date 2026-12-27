@@ -1,0 +1,29 @@
+name: Keep Supabase Active
+
+on:
+  schedule:
+    # GitHub Actionsの混雑しやすい毎時0分を避け、6時間ごとに実行する。
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-supabase-active
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query Supabase through the app
+        env:
+          YMP_URL: ${{ secrets.YMP_URL }}
+          KEEP_ALIVE_SECRET: ${{ secrets.KEEP_ALIVE_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-all-errors --retry-delay 10 \
+            --header "Authorization: Bearer ${KEEP_ALIVE_SECRET}" \
+            "${YMP_URL%/}/api/keep-alive"

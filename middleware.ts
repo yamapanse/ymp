@@ -2,8 +2,15 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const PUBLIC_PATHS = ['/login'];
+const KEEP_ALIVE_PATH = '/api/keep-alive';
 
 export async function middleware(request: NextRequest) {
+  // 定期実行用APIはユーザーセッションを持たないため、通常のログイン判定を通さない。
+  // API側で KEEP_ALIVE_SECRET を検証して保護する。
+  if (request.nextUrl.pathname === KEEP_ALIVE_PATH) {
+    return NextResponse.next();
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
