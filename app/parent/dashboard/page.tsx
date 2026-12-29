@@ -12,6 +12,12 @@ function currentYearMonth() {
   return formatInTimeZone(new Date(), TZ, 'yyyy-MM');
 }
 
+function previousYearMonth(yearMonth: string) {
+  const [year, month] = yearMonth.split('-').map(Number);
+  const previousMonth = new Date(Date.UTC(year, month - 2, 1));
+  return formatInTimeZone(previousMonth, 'UTC', 'yyyy-MM');
+}
+
 type ChildData = {
   id: string;
   name: string;
@@ -22,11 +28,56 @@ type ChildData = {
 };
 
 export default function DashboardPage() {
-  const [yearMonth, setYearMonth] = useState(currentYearMonth());
+  const [yearMonth, setYearMonth] = useState<string | null>(null);
   const [children, setChildren] = useState<ChildData[]>([]);
   const [loading, setLoading] = useState(true);
   const [paying, setPayingId] = useState<string | null>(null);
   const [quote, setQuote] = useState<{ q: string; a: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function selectInitialMonth() {
+      const thisMonth = currentYearMonth();
+      const lastMonth = previousYearMonth(thisMonth);
+      const supabase = createClient();
+
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('role', 'child');
+
+      if (profilesError || !profiles?.length) {
+        if (!cancelled) setYearMonth(thisMonth);
+        return;
+      }
+
+      const { data: summaries, error: summariesError } = await supabase
+        .from('monthly_summaries')
+        .select('child_id, paid_at')
+        .eq('year_month', lastMonth)
+        .in(
+          'child_id',
+          profiles.map((profile) => profile.id)
+        );
+
+      const paidChildIds = new Set(
+        (summaries ?? [])
+          .filter((summary) => summary.paid_at)
+          .map((summary) => summary.child_id)
+      );
+      const isLastMonthClosed = profiles.every((profile) => paidChildIds.has(profile.id));
+
+      if (!cancelled) {
+        setYearMonth(summariesError || isLastMonthClosed ? thisMonth : lastMonth);
+      }
+    }
+
+    selectInitialMonth();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function fetchData(ym: string) {
     setLoading(true);
@@ -78,7 +129,7 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    fetchData(yearMonth);
+    if (yearMonth) fetchData(yearMonth);
   }, [yearMonth]);
 
   useEffect(() => {
@@ -91,13 +142,14 @@ export default function DashboardPage() {
   }, []);
 
   async function handleMarkPaid(childId: string) {
+    if (!yearMonth) return;
     setPayingId(childId);
     await markAsPaid(childId, yearMonth);
     await fetchData(yearMonth);
     setPayingId(null);
   }
 
-  const [y, m] = yearMonth.split('-');
+  const [y, m] = yearMonth?.split('-') ?? ['', ''];
 
   return (
     <div className="px-4 py-5">
@@ -106,7 +158,7 @@ export default function DashboardPage() {
         <h1 className="text-lg font-bold">ダッシュボード</h1>
         <input
           type="month"
-          value={yearMonth}
+          value={yearMonth ?? ''}
           max={currentYearMonth()}
           onChange={(e) => setYearMonth(e.target.value)}
           className="ml-auto rounded-lg border border-input bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
