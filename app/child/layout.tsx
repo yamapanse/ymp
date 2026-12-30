@@ -23,7 +23,7 @@ export default async function ChildLayout({ children }: { children: React.ReactN
   return (
     <div className="flex flex-1 flex-col">
       <ChildHeader />
-      <main className="flex-1 overflow-y-auto pb-20">{children}</main>
+      <main className="relative flex-1 overflow-y-auto pb-20">{children}</main>
       <BottomNav />
     </div>
   );

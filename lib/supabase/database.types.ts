@@ -24,6 +24,7 @@ export interface Database {
           base_allowance?: number | null;
           created_at?: string;
         };
+        Relationships: [];
         Update: {
           id?: string;
           name?: string;
@@ -53,6 +54,7 @@ export interface Database {
           is_active?: boolean;
           created_at?: string;
         };
+        Relationships: [];
         Update: {
           id?: string;
           child_id?: string;
@@ -83,6 +85,7 @@ export interface Database {
           unit_price_snapshot: number;
           created_at?: string;
         };
+        Relationships: [];
         Update: {
           id?: string;
           child_id?: string;
@@ -114,6 +117,7 @@ export interface Database {
           paid_at?: string | null;
           created_at?: string;
         };
+        Relationships: [];
         Update: {
           id?: string;
           child_id?: string;
