@@ -19,13 +19,12 @@ type Record = {
 export default function RecordsPage() {
   const [children, setChildren] = useState<Child[]>([]);
   const [selectedChild, setSelectedChild] = useState('');
-  const [yearMonth, setYearMonth] = useState(
-    formatInTimeZone(new Date(), TZ, 'yyyy-MM')
-  );
+  const [yearMonth, setYearMonth] = useState('');
   const [records, setRecords] = useState<Record[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       const supabase = createClient();
       const { data } = await supabase
@@ -34,13 +33,34 @@ export default function RecordsPage() {
         .eq('role', 'child')
         .order('name');
       const list = data ?? [];
+      const thisMonth = formatInTimeZone(new Date(), TZ, 'yyyy-MM');
+      const [year, month] = thisMonth.split('-').map(Number);
+      const lastMonth = formatInTimeZone(new Date(Date.UTC(year, month - 2, 1)), 'UTC', 'yyyy-MM');
+      let initialMonth = thisMonth;
+      if (list.length > 0) {
+        const { data: summaries, error } = await supabase
+          .from('monthly_summaries')
+          .select('child_id, paid_at')
+          .eq('year_month', lastMonth)
+          .in('child_id', list.map((child) => child.id));
+        const paidChildIds = new Set(
+          (summaries ?? []).filter((summary) => summary.paid_at).map((summary) => summary.child_id)
+        );
+        if (!error && list.some((child) => !paidChildIds.has(child.id))) {
+          initialMonth = lastMonth;
+        }
+      }
+      if (cancelled) return;
       setChildren(list);
+      setYearMonth(initialMonth);
       if (list.length > 0) setSelectedChild(list[0].id);
+      else setLoading(false);
     })();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
-    if (!selectedChild) return;
+    if (!selectedChild || !yearMonth) return;
     (async () => {
       setLoading(true);
       const supabase = createClient();
@@ -83,7 +103,8 @@ export default function RecordsPage() {
       <input
         type="month"
         value={yearMonth}
-        onChange={(e) => setYearMonth(e.target.value)}
+        disabled={!yearMonth}
+        onChange={(e) => { if (e.target.value) setYearMonth(e.target.value); }}
         className="mb-5 rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
       />
 
